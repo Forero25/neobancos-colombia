@@ -5,6 +5,7 @@ Corre en GitHub Actions. Salida: datos/nu_anual.csv (año fiscal, rubro, valor e
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -14,9 +15,13 @@ import requests
 RAIZ = Path(__file__).resolve().parent
 CIK = "0001691493"
 URL = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{CIK}.json"
-# La SEC pide un User-Agent con nombre y correo de contacto, y rechaza con 403 los que no lo cumplen.
-UA = {"User-Agent": "Jose Nicolas Forero 175185823+Forero25@users.noreply.github.com",
-      "Accept-Encoding": "gzip, deflate", "Host": "data.sec.gov"}
+# La SEC pide un User-Agent con nombre y un correo de contacto real, y rechaza con 403 los demás (incluido el
+# noreply de GitHub). El correo no va en el código: sale del secreto SEC_CONTACTO del repositorio.
+def cabeceras() -> dict:
+    contacto = os.environ.get("SEC_CONTACTO", "").strip()
+    if "@" not in contacto:
+        sys.exit("Falta el secreto SEC_CONTACTO (un correo de contacto) para identificarse ante la SEC.")
+    return {"User-Agent": f"Jose Nicolas Forero {contacto}", "Accept-Encoding": "gzip, deflate", "Host": "data.sec.gov"}
 
 # Nu reporta en NIIF (taxonomía ifrs-full). Para cada rubro, los conceptos en orden de preferencia.
 RUBROS = {
@@ -61,7 +66,7 @@ def tabla(hechos: dict) -> pd.DataFrame:
 
 
 def main() -> None:
-    r = requests.get(URL, headers=UA, timeout=60)
+    r = requests.get(URL, headers=cabeceras(), timeout=60)
     if r.status_code != 200:
         sys.exit(f"SEC respondió {r.status_code}: {r.text[:300]}")
     hechos = r.json()

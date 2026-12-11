@@ -22,6 +22,8 @@ jobs:
       - run: pip install pandas requests pytest
       - run: python -m pytest -q
       - run: python datos/edgar.py
+        env:
+          SEC_CONTACTO: ${{ secrets.SEC_CONTACTO }}
       - run: python analisis/valor_agregado.py
       - name: Guardar tablas
         if: always()
