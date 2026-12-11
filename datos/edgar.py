@@ -14,7 +14,9 @@ import requests
 RAIZ = Path(__file__).resolve().parent
 CIK = "0001691493"
 URL = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{CIK}.json"
-UA = {"User-Agent": "neobancos-colombia investigacion academica 175185823+Forero25@users.noreply.github.com"}
+# La SEC pide un User-Agent con nombre y correo de contacto, y rechaza con 403 los que no lo cumplen.
+UA = {"User-Agent": "Jose Nicolas Forero 175185823+Forero25@users.noreply.github.com",
+      "Accept-Encoding": "gzip, deflate", "Host": "data.sec.gov"}
 
 # Nu reporta en NIIF (taxonomía ifrs-full). Para cada rubro, los conceptos en orden de preferencia.
 RUBROS = {
@@ -60,7 +62,8 @@ def tabla(hechos: dict) -> pd.DataFrame:
 
 def main() -> None:
     r = requests.get(URL, headers=UA, timeout=60)
-    r.raise_for_status()
+    if r.status_code != 200:
+        sys.exit(f"SEC respondió {r.status_code}: {r.text[:300]}")
     hechos = r.json()
     t = tabla(hechos)
     faltan = set(RUBROS) - set(t["rubro"])
