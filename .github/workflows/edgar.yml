@@ -1,0 +1,32 @@
+name: Cuentas de Nu desde SEC EDGAR
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 7 5 * *"
+  push:
+    branches: [main]
+    paths: ["datos/edgar.py", "analisis/**", "tests/**", ".github/workflows/edgar.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  cuentas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pandas requests pytest
+      - run: python -m pytest -q
+      - run: python datos/edgar.py
+      - run: python analisis/valor_agregado.py
+      - name: Guardar tablas
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/*.csv datos/*.json resultados/ 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Datos: cuentas anuales de Nu desde SEC EDGAR" && git push)
